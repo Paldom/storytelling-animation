@@ -90,6 +90,10 @@
       "prompt": "remotion render crashes with a timeout, debug it"
     },
     {
+      "type": "should_not_trigger",
+      "prompt": "here is a brief, create the complete LinkedIn animation and give me the mp4"
+    },
+    {
       "type": "quality",
       "prompt": "Render the finished animation for LinkedIn (4:5) and for a PowerPoint slide, and make sure the files are right.",
       "expected_behavior": [
@@ -115,6 +119,48 @@
         "uses the custom preset with explicit even width and height and the fps from the storyboard, refusing odd dimensions",
         "re-generates tokens for the custom size if the composition does not exist yet rather than upscaling a 1080 render",
         "runs the checker against the custom profile and reports the result"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "write export.sh with the ffmpeg command that turns master.mp4 into the clip for a PowerPoint slide",
+      "expected_behavior": [
+        "encodes H.264 High, yuv420p, with moov before mdat",
+        "uses a short GOP so trimming and scrubbing in PowerPoint land on the right frame",
+        "tags BT.709 so the clip's background matches the slide",
+        "tells the user not to run Compress Media"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "export.sh",
+            "libx264"
+          ]
+        },
+        {
+          "file_regex": [
+            "export.sh",
+            "yuv420p"
+          ]
+        },
+        {
+          "file_regex": [
+            "export.sh",
+            "faststart"
+          ]
+        },
+        {
+          "file_regex": [
+            "export.sh",
+            "-(g|keyint_min)[ =]+([1-9]|[12]\\d|30)\\b"
+          ]
+        },
+        {
+          "file_regex": [
+            "export.sh",
+            "colou?r_primaries"
+          ]
+        }
       ]
     }
   ]

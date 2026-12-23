@@ -130,17 +130,27 @@ def safe_box(width: int, height: int, family: str) -> tuple[int, int, int, int]:
     return x, y, width - x - round(width * right), height - y - round(height * bottom)
 
 
-def beat_midpoints(storyboard: dict) -> list[tuple[str, int]]:
-    """(beat id, absolute midpoint frame); same rounding as the storyboard validator."""
+def beat_midpoints(storyboard: dict) -> tuple[list[tuple[str, int]], int]:
+    """([(beat id, midpoint frame)], total frames) at the storyboard's fps, rounded as the
+    storyboard validator does. A loop's video starts `wrap` frames into the hook (the motion
+    template shifts the series by the last overlap), so its midpoints shift back with it."""
     fps = int(storyboard["fps"])
     to_frames = lambda s: math.floor(s * fps + 0.5)  # noqa: E731
-    start, out = 0, []
+    start, overlap, mids = 0, 0, []
     for b in storyboard["beats"]:
         dur = to_frames(float(b["duration_s"]))
         overlap = to_frames(float((b.get("transition") or {}).get("overlap_s", 0) or 0))
-        out.append((str(b["id"]), start + dur // 2))
+        mids.append((str(b["id"]), start + dur // 2))
         start += dur - overlap
-    return out
+    if start <= 0:
+        raise ValueError("the beats add up to no frames")
+    wrap = overlap if storyboard.get("loop") is True else 0
+    return [(bid, (mid - wrap) % start) for bid, mid in mids], start
+
+
+def in_video(frame: int, total: int, video_frames: int) -> int:
+    """A storyboard frame as a frame of the file: a GIF keeps 15 of every 30 frames."""
+    return min(video_frames - 1, frame * video_frames // total)
 
 
 def luma_series(path: Path) -> list[float]:
@@ -185,6 +195,9 @@ def png_ok(path: Path) -> bool:
 
 
 def record(report_path: Path, decisions: list[str]) -> int:
+    if not decisions:
+        print("ERROR nothing to record; pass 'item=pass' or 'item=fail: note'", file=sys.stderr)
+        return 2
     report = json.loads(report_path.read_text(encoding="utf-8"))
     checks = report.get("checks", {})
     for d in decisions:
@@ -223,7 +236,14 @@ def self_test() -> None:
             {"id": "b", "duration_s": 4},
         ],
     }
-    assert beat_midpoints(sb) == [("a", 45), ("b", 135)]
+    assert beat_midpoints(sb) == ([("a", 45), ("b", 135)], 195)
+    one = {"fps": 30, "loop": True, "beats": [{"id": "card", "duration_s": 8}]}
+    one["beats"][0]["transition"] = {"overlap_s": 0.5}
+    mids, total = beat_midpoints(one)
+    assert (mids, total) == ([("card", 105)], 225)
+    assert in_video(105, total, 225) == 105
+    assert in_video(105, total, 113) == 52  # the same moment in a 15 fps GIF
+    import shutil
     import tempfile
 
     with tempfile.TemporaryDirectory() as td:
@@ -237,15 +257,35 @@ def self_test() -> None:
         assert json.loads(rp.read_text())["checks"]["CTA still"]["status"] == "pass"
         assert record(rp, ["CTA still=fail: moves at 500"]) == 1
         assert record(rp, ["nope=pass"]) == 2
+        assert record(rp, []) == 2
+        # Through the command line: argparse gives the first decision to `video`.
+        assert main(["--record", str(rp), "CTA still=pass: a//b", "x=fail: bad"]) == 1
+        checks = json.loads(rp.read_text())["checks"]
+        assert checks["CTA still"] == {"status": "pass", "detail": "a//b"}, checks
+        assert checks["x"]["status"] == "fail", checks
         assert not png_ok(rp)
+        if shutil.which("ffmpeg") and shutil.which("ffprobe"):
+            # Run the real commands: FFmpeg 9 dropped an option this script once passed.
+            clip, board = Path(td) / "a clip.gif", Path(td) / "storyboard.json"
+            make = ["ffmpeg", "-v", "error", "-f", "lavfi", "-i"]
+            run([*make, "testsrc=size=200x200:rate=15:duration=7.5", str(clip)])
+            board.write_text(json.dumps(one))
+            out = Path(td) / "qa"
+            args = [str(clip), "--out", str(out), "--storyboard", str(board), "--wrap"]
+            assert main(args) == 0, (out / "report.json").read_text()
+            assert png_ok(out / "phone-beat-card.png") and png_ok(out / "wrap.png")
+            one["beats"][0]["duration_s"] = 12
+            board.write_text(json.dumps(one))
+            args[2] = str(Path(td) / "qa2")
+            assert main(args) == 1, "a video shorter than its storyboard must fail"
     print("self-test OK")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("video", nargs="?", type=Path)
+    ap.add_argument("video", nargs="?")
     ap.add_argument(
         "--out",
         type=Path,
@@ -278,7 +318,7 @@ def main() -> int:
     )
     ap.add_argument("decisions", nargs="*", help="with --record: 'item=pass' or 'item=fail: note'")
     ap.add_argument("--self-test", action="store_true")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     if args.self_test:
         self_test()
         return 0
@@ -286,9 +326,11 @@ def main() -> int:
         if not args.record.is_file():
             print(f"ERROR {args.record} does not exist", file=sys.stderr)
             return 2
-        return record(args.record, args.decisions)
+        # argparse hands the first decision to the optional `video` positional
+        return record(args.record, [d for d in (args.video, *args.decisions) if d is not None])
     if args.video is None:
         ap.error("video path required")
+    args.video = Path(args.video)
     if not args.video.is_file():
         print(f"ERROR {args.video} does not exist", file=sys.stderr)
         return 2
@@ -307,7 +349,7 @@ def main() -> int:
         return 2
     try:
         meta = probe(args.video)
-    except (RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
         print(f"ERROR cannot probe {args.video}: {exc}", file=sys.stderr)
         return 2
     args.out.mkdir(parents=True, exist_ok=True)
@@ -335,11 +377,19 @@ def main() -> int:
     beats: list[tuple[str, int]] = []
     if args.storyboard:
         try:
-            beats = beat_midpoints(json.loads(args.storyboard.read_text(encoding="utf-8")))
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+            storyboard = json.loads(args.storyboard.read_text(encoding="utf-8"))
+            mids, total = beat_midpoints(storyboard)
+            beats = [(bid, in_video(frame, total, n)) for bid, frame in mids]
+            planned = total / int(storyboard["fps"])
+            if abs(planned - meta["duration"]) > 0.25:
+                checks["storyboard"] = {
+                    "status": "fail",
+                    "detail": f"the video lasts {meta['duration']:.2f} s, the storyboard {planned:.2f} s",
+                }
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             checks["storyboard"] = {"status": "fail", "detail": f"cannot read beats: {exc}"}
         for bid, frame in beats:
-            if 0 <= frame < n and re.fullmatch(r"[a-z][a-z0-9-]{0,31}", bid):
+            if re.fullmatch(r"[a-z][a-z0-9-]{0,31}", bid):
                 jobs[f"phone-beat-{bid}.png"] = [
                     "-vf",
                     f"select='eq(n\\,{frame})',{phone}",
@@ -349,14 +399,12 @@ def main() -> int:
             else:
                 checks[f"phone-beat-{bid}.png"] = {
                     "status": "fail",
-                    "detail": f"beat frame {frame} outside 0..{n - 1} or unsafe id",
+                    "detail": "unsafe beat id; validate the storyboard",
                 }
     for name, filt in jobs.items():
         target = args.out / name
         try:
-            proc = run(
-                ["ffmpeg", "-v", "error", "-y", "-i", src, *filt, "-vsync", "vfr", str(target)]
-            )
+            proc = run(["ffmpeg", "-v", "error", "-y", "-i", src, *filt, str(target)])
             ok = proc.returncode == 0 and png_ok(target)
             detail = "" if ok else (proc.stderr.strip()[-300:] or "no frame selected")
         except (OSError, subprocess.TimeoutExpired) as exc:

@@ -5,7 +5,7 @@ ffmpeg pass per deliverable, checked before it is published.
 Runs inside --project (cwd for npx, paths relative to it). Refuses to render without
 `remotion_license_basis` in animation.config.json. Master: `npx remotion render` at
 CRF 10, yuv420p, BT.709, recorded with a sidecar so `--reuse-masters` only reuses a
-master made from the same storyboard and flags. Deliverable: libx264 re-encode with
+master made from the same storyboard, scenes, assets and flags. Deliverable: libx264 re-encode with
 the preset's CRF/GOP/tune, VUI colour tags and faststart, or a two-pass palette GIF;
 written to a unique temp name, checked with check_output.py, and only then moved to
 out/<preset>.<ext>. A failed encode or check leaves the previous file untouched.
@@ -62,10 +62,16 @@ def master_path(out: Path, composition: str, scale: int) -> Path:
 
 
 def fingerprint(project: Path, composition: str, flags: list[str], scale: int) -> str:
-    """What a master depends on: the storyboard bytes, the composition and the flags."""
+    """What a master depends on: storyboard, code, assets, Remotion version, composition, flags."""
     h = hashlib.sha256()
-    sb = project / "storyboard.json"
-    h.update(sb.read_bytes() if sb.is_file() else b"")
+    names = ("storyboard.json", "package.json", "package-lock.json", "remotion.config.ts")
+    files = [project / n for n in names]
+    for folder in ("src", "public"):
+        files += sorted(f for f in (project / folder).rglob("*") if not f.name.startswith("."))
+    for f in files:
+        if f.is_file():
+            h.update(f"{f.relative_to(project).as_posix()}|{f.stat().st_size}|".encode())
+            h.update(f.read_bytes())
     h.update(f"{composition}|{scale}|{' '.join(flags)}".encode())
     return h.hexdigest()
 
@@ -176,6 +182,9 @@ def run(cmd: list[str], cwd: Path, dry_run: bool, timeout: int = 3600) -> bool:
     except subprocess.TimeoutExpired:
         print(f"ERROR timed out after {timeout}s: {cmd[0]}", file=sys.stderr)
         return False
+    except OSError as exc:
+        print(f"ERROR cannot run {cmd[0]} (is it installed and on PATH?): {exc}", file=sys.stderr)
+        return False
     if proc.returncode != 0:
         print(
             f"ERROR {cmd[0]} exited {proc.returncode}:\n{proc.stderr.strip()[-1500:]}",
@@ -188,6 +197,11 @@ def run(cmd: list[str], cwd: Path, dry_run: bool, timeout: int = 3600) -> bool:
 def unique_tmp(final: Path) -> Path:
     fd, name = tempfile.mkstemp(prefix=final.stem + ".part-", suffix=final.suffix, dir=final.parent)
     os.close(fd)
+    # mkstemp makes the file private (0600) and the rename keeps that; a deliverable
+    # gets the permissions any other new file here would have.
+    umask = os.umask(0)
+    os.umask(umask)
+    os.chmod(name, 0o666 & ~umask)
     return Path(name)
 
 
@@ -204,7 +218,7 @@ def ensure_master(name: str, preset: dict, data: dict, args: argparse.Namespace)
                 return master
         except ValueError:
             pass
-        print(f"[{name}] master {master} does not match this storyboard/flags; rendering again")
+        print(f"[{name}] master {master} was made from other sources or flags; rendering again")
     master.parent.mkdir(parents=True, exist_ok=True)
     tmp = unique_tmp(master)
     print(f"[{name}] rendering master {master}")
@@ -248,7 +262,11 @@ def render_preset(
             return False
         if args.dry_run:
             return True
-        rows = check_file(tmp, name, preset, storyboard, decode=not args.no_decode)
+        try:
+            rows = check_file(tmp, name, preset, storyboard, decode=not args.no_decode)
+        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+            print(f"[{name}] cannot check the file, not published: {exc}", file=sys.stderr)
+            return False
         failed = [(n, d) for n, ok_, d in rows if not ok_]
         floor = (preset.get("bitrate_range_kbps") or [0])[0]
         if ext == "mp4" and floor and [n for n, _ in failed] == ["bitrate"]:
@@ -313,8 +331,17 @@ def self_test() -> None:
         a = fingerprint(p, "c", ["--x"], 1)
         (p / "storyboard.json").write_text("{ }")
         assert fingerprint(p, "c", ["--x"], 1) != a and fingerprint(p, "c", ["--x"], 2) != a
+        a = fingerprint(p, "c", ["--x"], 1)
+        (p / "src" / "scenes").mkdir(parents=True)
+        (p / "src" / "scenes" / "hook.tsx").write_text("x")
+        assert fingerprint(p, "c", ["--x"], 1) != a, "a scene edit must invalidate the master"
+        assert not run(["no-such-tool-anywhere"], p, False), (
+            "a missing tool is an error, not a crash"
+        )
         t = unique_tmp(p / "final.mp4")
         assert t.parent == p and t.name.startswith("final.part-") and t.suffix == ".mp4"
+        (p / "plain").write_text("")
+        assert t.stat().st_mode == (p / "plain").stat().st_mode, "published files must be readable"
         t.unlink()
     print("self-test OK")
 
@@ -342,7 +369,7 @@ def main() -> int:
     ap.add_argument(
         "--reuse-masters",
         action="store_true",
-        help="reuse a master whose sidecar matches the storyboard and flags",
+        help="reuse a master whose sidecar matches the storyboard, src/, public/ and flags",
     )
     ap.add_argument(
         "--no-decode",
@@ -378,7 +405,7 @@ def main() -> int:
             print(
                 "ERROR animation.config.json has no remotion_license_basis. Remotion is free for individuals, "
                 "companies with up to 3 people, and non-profits; other organisations need a Company License "
-                "(https://www.remotion.pro/license). Record the basis, then render.",
+                "(https://www.remotion.dev/docs/license/pricing). Record the basis, then render.",
                 file=sys.stderr,
             )
             return 1

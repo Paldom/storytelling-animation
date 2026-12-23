@@ -1,5 +1,13 @@
 {
   "skill": "storytelling-animation",
+  "orchestrates": [
+    "animation-storyboard",
+    "vector-asset-sourcing",
+    "vector-scene-layout",
+    "smooth-motion-choreography",
+    "animation-export-presets",
+    "animation-frame-qa"
+  ],
   "cases": [
     { "type": "should_trigger", "prompt": "make me an animated explainer for LinkedIn from this brief: our connector syncs data between tools in one click" },
     { "type": "should_trigger", "prompt": "produce a short vector animation video that tells this story, end to end, for a PowerPoint intro" },
@@ -16,6 +24,7 @@
     { "type": "should_not_trigger", "prompt": "review the rendered mp4 for legibility" },
     { "type": "should_not_trigger", "prompt": "animate the scenes I already laid out" },
     { "type": "should_not_trigger", "prompt": "which icon pack is licensed for video" },
+    { "type": "should_not_trigger", "prompt": "storyboard.json is ready, build the static scenes for it, no motion yet" },
     { "type": "should_not_trigger", "prompt": "write a LinkedIn post announcing our launch" },
     { "type": "should_not_trigger", "prompt": "record a walkthrough video of our web app" },
     { "type": "should_not_trigger", "prompt": "generate a talking-head AI video with voice-over" },
@@ -47,6 +56,30 @@
         "routes the fix to the layout step for the 9:16 target rather than patching the export",
         "re-renders stills, then motion frames, then the export, then re-runs QA for that target only",
         "does not report done until the QA item passes"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "make the LinkedIn animation from brief.md",
+      "files": {
+        "brief.md": "# Brief\n\nTeams waste hours copying data between tools. Our connector syncs it in one click.\nPeople should start the free trial: example.com.\n\nDark navy background, off-white text, blue accent, Inter. About 15 seconds.\nI am a freelancer working alone. Simple shapes are fine, no icon packs needed.\n"
+      },
+      "expected_behavior": [
+        "runs all six steps in order without stopping after the first one",
+        "delivers a checked MP4 at 1080x1350",
+        "records every review item after opening the images",
+        "states the license basis, the governing idea and the manual steps left"
+      ],
+      "checks": [
+        {
+          "file_exists": "animation/out/linkedin-4x5.mp4"
+        },
+        {
+          "file_regex": [
+            "animation/out/qa-linkedin-4x5/report.json",
+            "\"CTA still\":\\s*\\{\\s*\"status\":\\s*\"pass\""
+          ]
+        }
       ]
     }
   ]

@@ -22,7 +22,10 @@ const transitionFor = (key: string, type: string, durationInFrames: number) => {
     return <TransitionSeries.Transition key={key} timing={timing} presentation={wipe({ direction: "from-left" })} />;
   }
   // fade and morph; morph is refined in the motion step
-  return <TransitionSeries.Transition key={key} timing={timing} presentation={fade()} />;
+  // Scenes are transparent over one shared background, so the old one must fade out too:
+  // by default it stays at full strength under the new one and pops off at the end.
+  const presentation = fade({ shouldFadeOutExitingScene: true });
+  return <TransitionSeries.Transition key={key} timing={timing} presentation={presentation} />;
 };
 
 export const Video: React.FC<VideoProps> = ({ target }) => {

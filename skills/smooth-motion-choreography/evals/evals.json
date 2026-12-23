@@ -21,6 +21,7 @@
     { "type": "should_not_trigger", "prompt": "why does my CSS transition not run in Safari" },
     { "type": "should_not_trigger", "prompt": "set up the Remotion project and tokens" },
     { "type": "should_not_trigger", "prompt": "convert the finished mp4 to a gif for the slide" },
+    { "type": "should_not_trigger", "prompt": "turn this brief into a finished animated video for LinkedIn, start to finish" },
     {
       "type": "quality",
       "prompt": "The static scenes are done for a 5-beat LinkedIn explainer. Animate them according to the storyboard's motion intents.",
@@ -47,6 +48,32 @@
         "slows the pan so a full frame width takes several seconds or shortens the travel, citing the judder rule",
         "adds camera motion blur only if the pan must stay fast, noting the render-time cost",
         "keeps text static or fades it out during the pan"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "the headline flickers and jumps in the render, fix src/scenes/Headline.tsx",
+      "files": {
+        "src/scenes/Headline.tsx": "import React from \"react\";\nimport { AbsoluteFill, interpolate, useCurrentFrame } from \"remotion\";\n\nexport const Headline: React.FC<{ text: string }> = ({ text }) => {\n  const frame = useCurrentFrame();\n  const jitter = Math.random() * 2;\n  return (\n    <AbsoluteFill style={{ justifyContent: \"center\", alignItems: \"center\" }}>\n      <div\n        style={{\n          fontSize: interpolate(frame, [0, 20], [60, 84]),\n          opacity: frame > 4 ? 1 : 0,\n          transition: \"opacity 0.4s ease-out\",\n          transform: `translateX(${jitter}px)`,\n        }}\n      >\n        {text}\n      </div>\n    </AbsoluteFill>\n  );\n};\n"
+      },
+      "expected_behavior": [
+        "replaces the CSS transition and Math.random with values derived from the frame",
+        "stops animating the font size and moves the entrance to transform and opacity",
+        "clamps the interpolation so the headline is still once it has landed"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "src/scenes/Headline.tsx",
+            "\\A(?![\\s\\S]*(Math\\.random|transition\\s*:|fontSize\\s*:\\s*(interpolate|spring)))[\\s\\S]*useCurrentFrame\\(\\)"
+          ]
+        },
+        {
+          "file_regex": [
+            "src/scenes/Headline.tsx",
+            "extrapolateRight|spring\\(|clamp"
+          ]
+        }
       ]
     }
   ]

@@ -12,6 +12,8 @@ Usage:
     python3 render_stills.py storyboard.json --target linkedin-4x5 --dry-run    # print commands only
     python3 render_stills.py --self-test
 
+--entry and --out are relative to --project (default: the current folder), as in render.py.
+
 Exit codes: 0 = all stills rendered, 1 = a render failed or the storyboard is unusable.
 Stdlib only; needs Node + the project's Remotion install on PATH via npx.
 """
@@ -54,7 +56,7 @@ def beat_frames(storyboard: dict) -> list[tuple[str, int, int]]:
             )
         seen.add(bid)
         dur = to_frames(float(beat["duration_s"]), fps)
-        overlap = to_frames(float(beat.get("transition", {}).get("overlap_s", 0) or 0), fps)
+        overlap = to_frames(float((beat.get("transition") or {}).get("overlap_s", 0) or 0), fps)
         out.append((bid, start, dur // 2))
         start += dur - overlap
     return out
@@ -77,10 +79,15 @@ def still_command(
     ]
 
 
-def run_group(cmd: list[str], timeout: int) -> subprocess.CompletedProcess:
+def run_group(cmd: list[str], timeout: int, cwd: Path) -> subprocess.CompletedProcess:
     """Run in its own process group so a timeout also kills the browser npx started."""
     with subprocess.Popen(
-        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True
+        cmd,
+        cwd=cwd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
     ) as proc:
         try:
             out, err = proc.communicate(timeout=timeout)
@@ -99,13 +106,15 @@ def self_test() -> None:
         "fps": 30,
         "beats": [
             {"id": "a", "duration_s": 3, "transition": {"type": "fade", "overlap_s": 0.5}},
-            {"id": "b", "duration_s": 4},
+            {"id": "b", "duration_s": 4, "transition": None},
             {"id": "c", "duration_s": 2.5, "transition": {"overlap_s": 0}},
         ],
     }
     assert beat_frames(sb) == [("a", 0, 45), ("b", 75, 60), ("c", 195, 37)], beat_frames(sb)
     cmd = still_command("src/index.ts", "linkedin-4x5--a", Path("out/a.png"), 45, 1.0)
     assert cmd[:3] == ["npx", "remotion", "still"] and "--frame=45" in cmd
+    here = run_group([sys.executable, "-c", "import os; print(os.getcwd())"], 60, Path("/"))
+    assert here.stdout.strip() == str(Path("/").resolve()), "renders run inside --project"
     sb["beats"][1]["id"] = "../x"
     try:
         beat_frames(sb)
@@ -159,8 +168,11 @@ def main() -> int:
         if not width:
             ap.error("--phone with a custom target needs --width")
         scale = round(PHONE_WIDTH / width, 4)
-    project_sb = (args.project / "storyboard.json").resolve()
-    if args.storyboard.resolve() != project_sb:
+    args.project = args.project.resolve()
+    if not args.out.is_absolute():
+        args.out = args.project / args.out
+    project_sb = args.project / "storyboard.json"
+    if args.storyboard.resolve() != project_sb.resolve():
         print(
             f"ERROR {args.storyboard} is not the project's storyboard ({project_sb}); timeline.ts imports "
             "that file, so stills would come from a different storyboard than the one you validated",
@@ -170,7 +182,7 @@ def main() -> int:
     try:
         sb = json.loads(args.storyboard.read_text(encoding="utf-8"))
         beats = beat_frames(sb)
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(f"ERROR cannot use {args.storyboard}: {exc}", file=sys.stderr)
         return 1
     args.out.mkdir(parents=True, exist_ok=True)
@@ -183,7 +195,10 @@ def main() -> int:
             print(" ".join(cmd))
             continue
         try:
-            proc = run_group(cmd, timeout=600)
+            proc = run_group(cmd, timeout=600, cwd=args.project)
+        except OSError as exc:
+            print(f"ERROR cannot run npx (is Node installed and on PATH?): {exc}", file=sys.stderr)
+            return 1
         except subprocess.TimeoutExpired:
             failed += 1
             print(

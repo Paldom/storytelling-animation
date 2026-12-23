@@ -3,7 +3,7 @@
 
 The orchestrator runs six skills in order; each leaves evidence. This script reads
 that evidence, re-runs the sibling validators it can find, checks freshness (an
-artefact older than the storyboard or the scenes it depends on reopens its gate),
+artefact older than the storyboard, src/ or public/ reopens its gate),
 and prints the first gate that is not satisfied. A gate whose validator is not
 installed stays OPEN: presence of a file is never proof.
 
@@ -12,9 +12,9 @@ Gates (in order):
   2 assets       assets/manifest.json passes (vector-asset-sourcing/scripts/check_assets.py)
   3 layout       animation.config.json (license basis, targets == storyboard targets), src/tokens.ts,
                  timeline.ts, Video.tsx, Root.tsx, one scene per beat, one still per beat and target,
-                 stills newer than the storyboard and the scenes
+                 every still newer than the storyboard, src/ and public/
   4 motion       src/motion.ts present, lint clean (smooth-motion-choreography/scripts/lint_motion.py)
-  5 export       out/<target>.<ext> for every storyboard target, newer than the scenes, and passing
+  5 export       out/<target>.<ext> for every storyboard target, newer than the same files, and passing
                  animation-export-presets/scripts/check_output.py
   6 qa           out/qa-<target>/report.json for every deliverable, newer than it, every check pass
                  (manual items recorded with qa_frames.py --record)
@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -139,13 +140,17 @@ def gates(project: Path, skills_dir: Path | None) -> list[tuple[str, bool, str]]
     missing += [str(p.relative_to(project)) for p in sources if not p.is_file()]
     stills = [project / "out" / "stills" / f"{t}--{b}.png" for t in targets for b in beats]
     missing += [str(p.relative_to(project)) for p in stills if not p.is_file()]
-    inputs_mtime = max(sb_path.stat().st_mtime, newest(sources))
-    if (
-        not missing
-        and newest(stills) < inputs_mtime
-        and any(p.stat().st_mtime < inputs_mtime for p in stills)
-    ):
-        missing.append("stills older than the storyboard or scenes (re-render)")
+    # Everything a frame is made of: shared components, motion.ts and assets count too.
+    folders = (project / "src", project / "public")
+    inputs = [f for d in folders for f in d.rglob("*") if not f.name.startswith(".")]
+    inputs_mtime = max(sb_path.stat().st_mtime, newest(inputs))
+    if not missing:
+        stale = [p.name for p in stills if p.stat().st_mtime < inputs_mtime]
+        if stale:
+            missing.append(
+                f"{len(stale)} still(s) older than the storyboard, src/ or public/ (re-render), "
+                f"e.g. {stale[0]}"
+            )
     out.append(
         (
             "layout",
@@ -175,7 +180,7 @@ def gates(project: Path, skills_dir: Path | None) -> list[tuple[str, bool, str]]
             problems.append(f"{f.name} missing")
             continue
         if f.stat().st_mtime < inputs_mtime:
-            problems.append(f"{f.name} older than the storyboard or scenes")
+            problems.append(f"{f.name} older than the storyboard, src/ or public/")
             continue
         if checker is None:
             problems.append("output checker not found (install animation-export-presets)")
@@ -316,6 +321,18 @@ def self_test() -> None:
         assert gates(proj, skills)[5][1]
         (qa / "report.json").write_text("[]")
         assert not gates(proj, skills)[5][1]
+        (qa / "report.json").write_text(json.dumps({"checks": {"a": {"status": "pass"}}}))
+        assert all(ok for _, ok, _ in gates(proj, skills))
+        # An edit to a shared file (not a scene) after the render reopens layout and export.
+        now = time.time() + 5
+        os.utime(proj / "src" / "motion.ts", (now, now))
+        rows = gates(proj, skills)
+        assert not rows[2][1] and not rows[4][1], "motion.ts is newer than the video"
+        # Re-rendering one still must not hide another one that is still stale.
+        os.utime(proj / "out" / "stills" / "linkedin-4x5--cta.png", (now + 1, now + 1))
+        rows = gates(proj, skills)
+        assert not rows[2][1] and "1 still(s) older" in rows[2][2], rows[2]
+        os.utime(proj / "src" / "motion.ts", (1, 1))
         time.sleep(0.02)
         (proj / "storyboard.json").write_text(
             json.dumps({"targets": ["linkedin-4x5"], "beats": [{"id": "hook"}, {"id": "cta"}]})

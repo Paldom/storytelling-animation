@@ -21,6 +21,7 @@
     { "type": "should_not_trigger", "prompt": "QA the landing page for accessibility" },
     { "type": "should_not_trigger", "prompt": "extract all frames of this video as pngs for machine learning" },
     { "type": "should_not_trigger", "prompt": "write a review of this animated short film" },
+    { "type": "should_not_trigger", "prompt": "create the full animated explainer from brief.md, all the way to the checked video" },
     {
       "type": "quality",
       "prompt": "Here is out/linkedin-4x5.mp4. Review it before we deliver.",
@@ -47,6 +48,27 @@
         "renders stills at 390 px wide and judges legibility at that size rather than at full resolution",
         "measures or estimates the smallest text height against the token minimum for the target and reports it",
         "if too small, sends the fix to the layout skill with the specific beats"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "report.json lists the brightness jumps in our render, storyboard.json has the beats. put the frame numbers that are bugs in bugs.txt, one per line",
+      "files": {
+        "report.json": "{\n  \"video\": \"out/linkedin-4x5.mp4\",\n  \"probe\": {\n    \"width\": 1080,\n    \"height\": 1350,\n    \"fps\": 30.0,\n    \"duration\": 15.5,\n    \"frames\": 465\n  },\n  \"checks\": {\n    \"luminance\": {\n      \"status\": \"pass\",\n      \"frames_analysed\": 465,\n      \"jumps_total\": 3,\n      \"jumps\": [\n        {\n          \"frame\": 225,\n          \"delta\": 61.2\n        },\n        {\n          \"frame\": 240,\n          \"delta\": -58.7\n        },\n        {\n          \"frame\": 345,\n          \"delta\": 47.9\n        }\n      ]\n    }\n  }\n}\n",
+        "storyboard.json": "{\n  \"version\": 1,\n  \"title\": \"Sync\",\n  \"fps\": 30,\n  \"targets\": [\n    \"linkedin-4x5\"\n  ],\n  \"loop\": false,\n  \"beats\": [\n    {\n      \"id\": \"hook\",\n      \"role\": \"hook\",\n      \"duration_s\": 4,\n      \"text\": \"Still copying data by hand?\",\n      \"visual\": \"two app windows\",\n      \"motion\": \"slide in\",\n      \"transition\": {\n        \"type\": \"fade\",\n        \"overlap_s\": 0.5\n      }\n    },\n    {\n      \"id\": \"cost\",\n      \"role\": \"body\",\n      \"duration_s\": 4,\n      \"text\": \"Hours lost every week\",\n      \"visual\": \"two app windows\",\n      \"motion\": \"slide in\",\n      \"transition\": {\n        \"type\": \"cut\",\n        \"overlap_s\": 0\n      }\n    },\n    {\n      \"id\": \"shift\",\n      \"role\": \"body\",\n      \"duration_s\": 4,\n      \"text\": \"One connector. One click.\",\n      \"visual\": \"two app windows\",\n      \"motion\": \"slide in\",\n      \"transition\": {\n        \"type\": \"cut\",\n        \"overlap_s\": 0\n      }\n    },\n    {\n      \"id\": \"cta\",\n      \"role\": \"cta\",\n      \"duration_s\": 4,\n      \"text\": \"Try it free\",\n      \"visual\": \"two app windows\",\n      \"motion\": \"slide in\",\n      \"transition\": {\n        \"type\": \"none\",\n        \"overlap_s\": 0\n      }\n    }\n  ]\n}\n"
+      },
+      "expected_behavior": [
+        "subtracts the transition overlaps when it works out where each beat starts",
+        "keeps the two jumps that fall on the cuts and reports the one inside a beat",
+        "sends the defect to the motion step instead of re-encoding"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "bugs.txt",
+            "\\A\\s*240\\s*\\Z"
+          ]
+        }
       ]
     }
   ]

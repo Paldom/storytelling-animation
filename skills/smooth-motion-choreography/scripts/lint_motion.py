@@ -111,7 +111,9 @@ def strip_comments(text: str) -> str:
                 out.append(text[i + 1])
                 i += 2
                 continue
-            if ch == quote:
+            # A ' or " string cannot span lines, so a newline ends it: the apostrophe in
+            # JSX text (<p>Don't</p>) must not hide the comments of the lines after it.
+            if ch == quote or (ch == "\n" and quote != "`"):
                 quote = None
             i += 1
             continue
@@ -243,6 +245,8 @@ const styled = { "transition": "opacity 1s" };
     assert ("unclamped", 13) in lines_by_rule, "extend is not clamp"
     assert ("css-transition", 14) in lines_by_rule, "quoted style keys count"
     assert ("clock", 16) in lines_by_rule, "line numbers must survive a multi-line comment"
+    jsx = "const A = <p>Don't stop</p>;\n// Math.random() would flicker\n/* Date.now() too */\n"
+    assert lint_text(jsx, "jsx.tsx") == [], "an apostrophe in JSX text is not a string"
     good = """
 const frame = useCurrentFrame();
 const { fps } = useVideoConfig();

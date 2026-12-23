@@ -8,10 +8,15 @@ two 40-frame and 60-frame sequences with a 30-frame transition last
 storyboard validator does the same subtraction, and `timeline.ts` exports
 `totalFrames` from it: never compute the composition length any other way.
 
-Presentations used here: `fade()` (default and for `morph`), `slide({direction})`,
-`wipe({direction})`; timings `linearTiming({durationInFrames})` for cuts that
+Presentations used here: `fade({shouldFadeOutExitingScene: true})` (default and for
+`morph`), `slide({direction})`, `wipe({direction})`; timings `linearTiming({durationInFrames})` for cuts that
 should feel neutral, `springTiming({config: {damping: 200}})` for a heavier, settled
 handoff. Overlap frames come from the storyboard's `transition.overlap_s`.
+
+Plain `fade()` only suits scenes with an opaque background: it leaves the old scene at
+full strength under the new one until the last frame, then drops it. The scenes here are
+transparent over one shared background, so two cards would show on top of each other and
+the old one would pop off (remotion.dev/docs/transitions/presentations/fade).
 
 ## Morphs
 

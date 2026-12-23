@@ -73,8 +73,8 @@ is left unverified.
 
 ## Recording decisions
 
-Every manual item is recorded into the report, so the orchestrator can tell reviewed
-from merely generated:
+Every manual item is recorded into the report, so that reviewed can be told from
+merely generated:
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/scripts/qa_frames.py" --record out/qa-linkedin-4x5/report.json "poster frame reads alone=pass" "CTA still=pass: frames 441-546 identical" "text inside safe box=fail: cta beat sits in the bottom band"

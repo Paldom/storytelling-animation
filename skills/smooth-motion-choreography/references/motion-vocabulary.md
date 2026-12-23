@@ -30,7 +30,7 @@ storyboard's overlap: `fade` (default), `slide`, `wipe`; `morph` is a fade plus
 | expressive | (0.4, 0.14, 0.3, 1) | playful brands | IBM Carbon expressive standard |
 
 Material tokens: github.com/material-components/material-web `_md-sys-motion.scss`;
-Carbon: github.com/carbon-design-system/carbon `packages/motion/src/dtcg/motion.json`.
+Carbon: github.com/carbon-design-system/carbon `packages/motion/tokens/motion.tokens.json`.
 Carbon's rule: "Do not use easing curves that suggest bounce, stretch, or sudden stops"
 for productive motion; reserve expressive motion for a few important moments.
 

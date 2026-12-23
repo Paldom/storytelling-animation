@@ -3,14 +3,26 @@
 ## Scaffold (once per animation)
 
 ```bash
-npx create-video@4.0.522 --blank my-animation      # same version as the packages below
-cd my-animation
-npm i --save-exact @remotion/transitions@4.0.522 @remotion/google-fonts@4.0.522 @remotion/paths@4.0.522
-npx skills add remotion-dev/skills                  # official Remotion API skills for the agent
+npx -y create-video@4.0.551 --yes --blank --skills animation   # a new folder; it refuses one with files in it
+cd animation
+npm i --save-exact remotion@4.0.551 @remotion/cli@4.0.551 @remotion/eslint-config-flat@4.0.551 \
+  @remotion/transitions@4.0.551 @remotion/google-fonts@4.0.551 @remotion/paths@4.0.551
+npx remotion versions                               # must exit 0: one version everywhere
+mv ../storyboard.json ../assets ../ATTRIBUTION.md . && mv ../public/* public/
 ```
 
-`create-video` writes `package.json` with exact versions and a lockfile. Keep
-`remotion`, `@remotion/cli` and every `@remotion/*` package on the same version.
+- `--yes` is required: without it, in a shell with no terminal, the command stops at a
+  prompt, exits 0 and leaves an empty folder. `--skills` adds the official Remotion API
+  skills to this project only.
+- The scaffold ignores its own version number: it fetches the current template and
+  installs the newest Remotion. Hence the second command, which names every Remotion
+  package. If `npx remotion versions` still lists a mismatch, install that package at
+  the same version too.
+- The template asks for Node 20.19+, 22.13+ or 24+.
+- Outside a Git repository the scaffold runs `git init` and makes one commit.
+- The last line moves what the earlier steps wrote (leave out what does not exist), so
+  that there is one copy of each.
+  From here on the new folder is the project root.
 
 Write `animation.config.json` in the project root before anything renders:
 
@@ -24,17 +36,25 @@ Write `animation.config.json` in the project root before anything renders:
 ```
 
 `remotion_license_basis` records why this project may use Remotion. Remotion is free
-for individuals, companies with up to 3 employees (contractors count), and
-non-profits; every other organisation needs a Company License
-(remotion.pro/license, github.com/remotion-dev/remotion/blob/main/LICENSE.md). The
-export step refuses to render without this field.
+for individuals, for-profit organisations of up to 3 people (contractors count), and
+non-profits; every other organisation needs a Company License. Two cases to know:
+
+- Government bodies and educational institutions need Remotion's written permission to
+  use the free licence as a non-profit.
+- A client who only receives the finished video is not counted. A client who gets or
+  works on the project code is: then both headcounts add up.
+
+Sources, checked 2026-12-23: github.com/remotion-dev/remotion/blob/main/LICENSE.md,
+remotion.dev/docs/license/faq, remotion.dev/docs/terms (TeamSize); prices at
+remotion.dev/docs/license/pricing. Remotion 5 will bring new terms: read them before
+upgrading. The export step refuses to render without this field.
 
 ## Files
 
 ```
-my-animation/
+animation/
 ├── animation.config.json     # license basis, storyboard path, targets
-├── storyboard.json           # the validated contract (copied from the storyboard step)
+├── storyboard.json           # the validated contract (moved in from the storyboard step)
 ├── assets/manifest.json      # from vector-asset-sourcing
 ├── public/                   # icons/, illustrations/, lottie/ (copied, never fetched)
 └── src/

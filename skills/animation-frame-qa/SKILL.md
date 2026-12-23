@@ -40,7 +40,7 @@ accessibility audits, extracting frames for other purposes, or film criticism.
 3. **Walk the checklist** in `references/review-checklist.md`: poster frame, phone
    legibility, safe areas, pacing and stillness, luminance jumps, loop seam, delivery
    facts, credits. Decide each item pass or fail with the frame numbers or beat ids.
-4. **Record the decisions** into the report so the pipeline can tell reviewed from
+4. **Record the decisions** into the report, so that reviewed can be told from
    generated:
    ```bash
    python3 "${CLAUDE_SKILL_DIR}/scripts/qa_frames.py" --record out/qa-linkedin-4x5/report.json "poster frame reads alone=pass" "CTA still=pass"

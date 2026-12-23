@@ -37,10 +37,10 @@ conversion, uploading or writing the post, or installing ffmpeg.
    python3 "${CLAUDE_SKILL_DIR}/scripts/render.py" --project . --preset linkedin-4x5 --preset pptx-16x9
    ```
    One master per composition (CRF 10, PNG frames, BT.709, with a sidecar recording
-   the storyboard and flags it came from), then one ffmpeg pass per deliverable. Each
+   sources and flags it came from), then one ffmpeg pass per deliverable. Each
    deliverable is checked before it replaces `out/<preset>.mp4|gif`; a failed check
-   leaves the previous file untouched. `--reuse-masters` reuses a master whose
-   sidecar matches; `--input file.mp4` re-encodes an existing file (the repair path
+   leaves the previous file untouched. `--reuse-masters` reuses a master only if the
+   storyboard, `src/` and `public/` are unchanged; `--input file.mp4` re-encodes an existing file (the repair path
    for "PowerPoint won't play it"); `--dry-run` prints the commands.
 4. **Check any file** against its preset (the renderer already did this for what it
    published; run it on files from elsewhere or after edits):
@@ -70,7 +70,7 @@ conversion, uploading or writing the post, or installing ffmpeg.
 - LinkedIn's video platform does not accommodate animated GIFs, and PowerPoint for
   the web cannot play them. GIF is for README, email and desktop decks.
 - PowerPoint on Windows and Mac plays H.264/AAC MP4; HEVC, VP9 and ProRes are not in
-  Microsoft's supported list, WebM needs an extension, and alpha video is not a
+  Microsoft's supported list, WebM with Vorbis audio needs an extension, and alpha video is not a
   documented insert format: bake the slide background colour into the render.
 - Compress Media (Windows only) re-encodes to 1080p/720p/480p and drops embedded
   subtitles; tell the presenter to leave it off.
@@ -84,7 +84,7 @@ conversion, uploading or writing the post, or installing ffmpeg.
   everything scales because tokens are fractions of the frame.
 - Rendering at 60 fps doubles time and no target requires it; keep the storyboard's fps.
 - Remotion's free license covers individuals, companies of up to 3 people and
-  non-profits; the renderer stops without a recorded basis (remotion.pro/license).
+  non-profits; the renderer stops without a recorded basis (remotion.dev/docs/license/pricing).
 
 ## Pointers
 

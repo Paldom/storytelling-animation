@@ -27,13 +27,14 @@ official `remotion-dev/skills` answer.
 
 ## Workflow
 
-1. **Scaffold once** (steps and file layout in `references/project-structure.md`):
-   `npx create-video@4.0.522 --blank <name>`, install `@remotion/transitions`,
-   `@remotion/google-fonts`, `@remotion/paths` at the same version, add
-   `"resolveJsonModule": true` to `tsconfig.json`, install `remotion-dev/skills`,
-   copy `storyboard.json` and `assets/manifest.json` in, and write
-   `animation.config.json` with `remotion_license_basis` (free tier only for
-   individuals, companies of ≤3 people and non-profits; otherwise a Company License).
+1. **Scaffold once** (commands and file layout in `references/project-structure.md`):
+   `npx -y create-video@4.0.551 --yes --blank --skills animation`, then install every
+   Remotion package at that one version until `npx remotion versions` exits 0 (the
+   scaffold installs the newest release, not its own). Move `storyboard.json`,
+   `assets/`, `public/` and `ATTRIBUTION.md` in, and write `animation.config.json`
+   with `remotion_license_basis` (free tier only for individuals, companies of ≤3
+   people and non-profits; otherwise a Company License). If you do not know which
+   one applies, ask.
 2. **Generate tokens**, never type pixel values:
    ```bash
    python3 "${CLAUDE_SKILL_DIR}/scripts/frame_tokens.py" --target linkedin-4x5 --target pptx-16x9 --ts > src/tokens.ts
@@ -85,6 +86,8 @@ official `remotion-dev/skills` answer.
   tokens reserve 35% at the bottom and 15% at the top; do not fight them.
 - Contrast belongs in luminance. Thin saturated red or blue text fringes after 4:2:0
   chroma subsampling; light-on-dark with weight ≥ 600 is the safe default.
+- Never drop `--yes` from the scaffold command: in a shell without a terminal it stops at
+  a prompt, exits 0 and leaves an empty folder.
 - Load fonts with `waitUntilDone()` behind `delayRender()` (the template does) or the
   first frames render in a fallback font.
 - Never animate or vary `font-size`, `width` or `left` between frames later; lay out

@@ -430,7 +430,7 @@ def main() -> int:
         rows = check_file(
             args.file, args.preset, presets[args.preset], storyboard, decode=not args.no_decode
         )
-    except (RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
         print(f"ERROR {args.file}: {exc}", file=sys.stderr)
         return 2
     for name, ok, detail in rows:

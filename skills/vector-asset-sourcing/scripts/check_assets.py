@@ -37,6 +37,21 @@ MAX_LOTTIE_BYTES = 2 * 1024 * 1024
 SVG_NS = "http://www.w3.org/2000/svg"
 KINDS = {"icon", "illustration", "lottie", "shape"}
 FONT_SUFFIXES = {".ttf", ".otf", ".woff", ".woff2"}
+MEDIA_SUFFIXES = FONT_SUFFIXES | {
+    ".svg",
+    ".json",
+    ".lottie",
+    ".riv",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".gif",
+    ".mp4",
+    ".webm",
+    ".mp3",
+    ".wav",
+}
 # license id -> credit required in the delivered media. Ids follow SPDX where one
 # exists. Redistribution notices (MIT/ISC/Apache NOTICE) apply when you ship the
 # source files, not the rendered video; keep the license text next to the files.
@@ -50,6 +65,7 @@ LICENSES: dict[str, bool] = {
     "OFL-1.1": False,
     "Ubuntu-Font-1.0": False,
     "Unlicense": False,
+    "Remix-Icon-1.0": False,  # Remix Icon since January 2026 (no logo or brand-mark use)
     "CC-BY-4.0": True,
     "CC-BY-3.0": True,
     "Lottie-Simple-License": False,  # LottieFiles public animations
@@ -320,6 +336,21 @@ def check_entry(
     errors.extend(f"{label}: {p}" for p in problems)
 
 
+def undeclared_files(root: Path, manifest: dict) -> list[str]:
+    """Media under public/ that no entry names: rights nobody declared are unknown rights."""
+    entries = [*(manifest.get("assets") or []), *(manifest.get("fonts") or [])]
+    named = {
+        resolve_inside(root, e["file"])
+        for e in entries
+        if isinstance(e, dict) and isinstance(e.get("file"), str)
+    }
+    return [
+        f.relative_to(root).as_posix()
+        for f in sorted((root / "public").rglob("*"))
+        if f.suffix.lower() in MEDIA_SUFFIXES and f.is_file() and f.resolve() not in named
+    ]
+
+
 def check_manifest(manifest: dict, root: Path) -> tuple[list[str], list[str], list[dict]]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -328,12 +359,16 @@ def check_manifest(manifest: dict, root: Path) -> tuple[list[str], list[str], li
         errors.append(f"manifest version must be {MANIFEST_VERSION}")
     assets = manifest.get("assets")
     fonts = manifest.get("fonts", [])
-    if not isinstance(assets, list) or not assets:
-        errors.append("manifest.assets must be a non-empty list")
+    if not isinstance(assets, list):
+        errors.append("manifest.assets must be a list ([] when every shape is drawn in code)")
         return errors, warnings, credits
     if not isinstance(fonts, list):
         errors.append("manifest.fonts must be a list when present")
         fonts = []
+    errors.extend(
+        f"{rel}: in public/ but not in the manifest; add an entry with its license, or remove it"
+        for rel in undeclared_files(root, {"assets": assets, "fonts": fonts})
+    )
     widths_by_pack: dict[str, list[float]] = defaultdict(list)
     packs: set[str] = set()
     for i, a in enumerate(assets):
@@ -520,6 +555,15 @@ def self_test() -> None:
         }
         errors, warnings, credits = check_manifest(clean, root)
         assert not errors and not warnings, (errors, warnings)
+        # A video drawn entirely in code has no files to declare.
+        drawn = {"version": 1, "assets": [], "fonts": []}
+        assert check_manifest(drawn, root) == ([], [], [])
+        # A file nobody declared must not pass as clean.
+        (root / "public" / "icons").mkdir(parents=True)
+        (root / "public" / "icons" / "found.svg").write_text("<svg/>")
+        (root / "public" / "icons" / "LICENSE.txt").write_text("MIT")
+        errors, _, _ = check_manifest(drawn, root)
+        assert len(errors) == 1 and errors[0].startswith("public/icons/found.svg: "), errors
         credited = {
             "version": 1,
             "assets": [
@@ -534,6 +578,7 @@ def self_test() -> None:
                 }
             ],
         }
+        (root / "public" / "icons" / "found.svg").unlink()
         errors, _, credits = check_manifest(credited, root)
         assert not errors and credits[0]["attribution"] == "Illustration by Storyset", (
             errors,

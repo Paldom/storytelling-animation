@@ -40,16 +40,17 @@ requires it.
 ## Change propagation
 
 A change re-opens every gate downstream of the file it touches. `pipeline_status.py`
-enforces the file-time version of this: stills, deliverables and QA reports older than
-`storyboard.json` or any `src/` file are reported as stale. Scene files are shared by
-every target, so a scene edit reopens layout for all targets:
+enforces the file-time version of this: stills and deliverables older than
+`storyboard.json` or any file in `src/` or `public/` are reported as stale, and so is a
+QA report older than its deliverable. Scene files are shared by every target, so a scene
+edit reopens layout for all targets:
 
 | Changed | Re-run from |
 | --- | --- |
 | brief, text, beat timing, loop, targets | step 1 (then everything) |
 | an icon, illustration or font | step 2 → 3 (stills) → 4 (strips) → 5 → 6 |
-| a scene's layout | step 3 stills for that target → 4 → 5 → 6 |
-| motion only | step 4 strips → 5 → 6 |
+| a scene's layout | step 3 stills for every target → 4 → 5 → 6 |
+| motion only | step 4 strips, step 3 stills (rendered again, now of the animated scenes) → 5 → 6 |
 | encoding only | step 5 → 6 |
 
 Never patch downstream to hide an upstream defect: a card that is unreadable on the
@@ -58,13 +59,14 @@ re-encode.
 
 ## Preconditions
 
-- Node ≥ 18 with npm/npx; ffmpeg and ffprobe on PATH; Python 3.10+.
-- Network for the one-time scaffold (`npx create-video@4.0.522 --blank`) and for
-  Google Fonts at render time unless fonts are copied locally.
+- Node 20.19+, 22.13+ or 24+ with npm/npx; ffmpeg and ffprobe on PATH; Python 3.10+.
+- Network for the one-time scaffold, for the headless browser Remotion downloads into the
+  project on first render, and for Google Fonts at render time unless fonts are copied locally.
 - Remotion license basis known: free for individuals, companies of ≤ 3 people
-  and non-profits; otherwise a Company License (remotion.pro/license). Step 3
+  and non-profits; otherwise a Company License (remotion.dev/docs/license/pricing). Step 3
   records it; step 5 refuses to render without it.
-- The official `remotion-dev/skills` installed for API questions the siblings do not cover.
+- The official `remotion-dev/skills` (the scaffold command adds them) for API questions
+  the siblings do not cover.
 
 ## What "done" means
 

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checked": "2026-09-08",
+  "checked": "2026-12-23",
   "master": {
     "note": "Remotion renders one near-lossless H.264 master per composition; every deliverable is one ffmpeg pass from it.",
     "remotion_flags": [

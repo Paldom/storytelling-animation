@@ -48,12 +48,18 @@ questions, or Remotion API detail (`remotion-dev/skills`).
 5. **Lint, then look**:
    ```bash
    python3 "${CLAUDE_SKILL_DIR}/scripts/lint_motion.py" src
-   npx remotion render src/index.ts <target> out/frames --sequence --image-format=png --frames=<a>-<b>
+   npx remotion render src/index.ts <target> out/frames/<strip> --sequence --image-format=png --frames=<a>-<b>
+   ffmpeg -pattern_type glob -i 'out/frames/<strip>/*.png' -vf "scale=160:-2,tile=11x1" out/frames/<strip>.png
    ```
-   Lint must report 0 errors. Render 10–15 frames around every transition and the
-   loop seam (`P-5` to `P-1`, then `0` to `4`), tile them
-   (`ffmpeg -pattern_type glob -i 'out/frames/*.png' -vf "scale=160:-2,tile=11x1" strip.png`)
-   and open the strip. Fix anything that pops, jumps, strobes or moves under text.
+   Lint must report 0 errors. Render 11 frames around every transition, each into its
+   own folder (leftover frames end up in the next strip), and open the strips. For a
+   loop, render `P-5` to `P-1` into `tail` and `0` to `4` into `head`, and join them in
+   that order (one folder would sort frame 0 first and hide the seam):
+   ```bash
+   ffmpeg -pattern_type glob -i 'out/frames/tail/*.png' -pattern_type glob -i 'out/frames/head/*.png' \
+     -filter_complex "[0][1]concat,scale=160:-2,tile=10x1" out/frames/seam.png
+   ```
+   Fix anything that pops, jumps, strobes or moves under text.
 6. **Hand off**: the list of moves per beat and anything the intent asked for that
    was toned down (and why). Next: `animation-export-presets`.
 
@@ -81,6 +87,8 @@ questions, or Remotion API detail (`remotion-dev/skills`).
   twice its average speed, so budget half of `maxPanPxPerFrame` for eased moves;
   shorten the travel or use `<CameraMotionBlur>` on that beat only (render time
   multiplies by `samples`).
+- Plain `fade()` keeps the old scene at full strength until it pops off; the templates
+  pass `shouldFadeOutExitingScene: true` because scenes have no background of their own.
 - Never animate `font-size`, `width`, `left`: text reflows and line breaks jump.
 - A loop is a period, not "last frame equals first": the last beat cross-fades into
   a hook copy and the series is shifted by the wrap; the wrap must be > 0 and ≥ the

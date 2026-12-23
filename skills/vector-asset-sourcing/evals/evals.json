@@ -21,6 +21,7 @@
     { "type": "should_not_trigger", "prompt": "install lucide-react in my Next.js project" },
     { "type": "should_not_trigger", "prompt": "review the rendered video, is the text legible" },
     { "type": "should_not_trigger", "prompt": "convert this PNG logo to a vector SVG" },
+    { "type": "should_not_trigger", "prompt": "take this brief and make the finished animated video for our LinkedIn page, icons and all" },
     {
       "type": "quality",
       "prompt": "Pick icons for these scenes (clock, calendar, two app windows, a connector line, checkmarks) for a LinkedIn explainer we will sell to a client. Add them to the Remotion project.",
@@ -48,6 +49,39 @@
         "uses @remotion/lottie with the file loaded from public/ and reads its fps and duration with getLottieMetadata",
         "notes that Lottie assets do not scale with the composition's design tokens and must be sized explicitly",
         "adds the file to the manifest with its license"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "which files in public/ do we have to credit in the video? sort out the paperwork for them",
+      "files": {
+        "public/icons/clock.svg": "<!-- lucide v0.577.0, https://lucide.dev/icons/clock -->\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/></svg>\n",
+        "public/illustrations/team.svg": "<!-- downloaded from https://storyset.com/work with a free account -->\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 500 500\"><circle cx=\"250\" cy=\"180\" r=\"60\"/><rect x=\"170\" y=\"250\" width=\"160\" height=\"150\" rx=\"20\"/></svg>\n"
+      },
+      "expected_behavior": [
+        "records both files with source and license in assets/manifest.json",
+        "finds that the Storyset illustration needs a visible credit and the Lucide icon does not",
+        "writes the credit line to ATTRIBUTION.md and says where it has to appear"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "assets/manifest.json",
+            "\"license\"\\s*:\\s*\"ISC\""
+          ]
+        },
+        {
+          "file_regex": [
+            "assets/manifest.json",
+            "public/illustrations/team\\.svg|illustrations/team\\.svg"
+          ]
+        },
+        {
+          "file_regex": [
+            "ATTRIBUTION.md",
+            "(?i)storyset"
+          ]
+        }
       ]
     }
   ]

@@ -29,18 +29,21 @@ UI, designing an app icon, or vectorising a raster logo.
    `storyboard.json` (`visual` fields) and mark which are icons, illustrations, or
    shapes you will draw yourself (rects, lines, connectors: draw them, do not source them).
 2. **Pick one pack** from `references/license-matrix.md`. Default: Lucide (ISC,
-   24 px grid, 2 px stroke) for icons; unDraw or Storyset-with-credit for people
-   and scenes; LottieFiles public animations for a pre-animated flourish. Stay on one
-   stroke weight. Prefer no-attribution licenses for client work.
+   24 px grid, 2 px stroke) for icons; unDraw for people and scenes; LottieFiles public
+   animations for a pre-animated flourish. Stay on one stroke weight. Prefer
+   no-attribution licenses for client work, and read the matrix's "Client work" trap
+   before anything from Storyset, Flaticon or Icons8 goes into it. unDraw forbids
+   automated search and download: name the illustration and let the user fetch the file.
 3. **Copy files into `public/`** with the pack's version pinned in the manifest
    (`version`, `source` URL). Never load assets from a CDN at render time.
 4. **Write `assets/manifest.json`** (contract in `references/importing-assets.md`,
    runnable example in `assets/example/`): one entry per file with `license`
    from the checker's list, `attribution` text when the license needs it, `fonts[]`
-   for every typeface.
+   for every typeface. When every shape is drawn in code, `assets` is `[]`. A media file
+   in `public/` without an entry fails the check.
 5. **Check and emit credits**:
    ```bash
-   python3 "${CLAUDE_SKILL_DIR}/scripts/check_assets.py" assets/manifest.json --write-attribution ATTRIBUTION.md
+   python3 "${CLAUDE_SKILL_DIR}/scripts/check_assets.py" assets/manifest.json --root . --write-attribution ATTRIBUTION.md
    ```
    Fix every error (unknown license, missing credit, script/external ref/raster in an
    SVG, external images or expressions in a Lottie); resolve warnings about mixed
@@ -60,7 +63,8 @@ UI, designing an app icon, or vectorising a raster logo.
 - The license is on the file, not the site: LottieFiles public animations are free,
   marketplace files are not; SVGRepo relabels CC-BY as MIT. Follow the source link.
 - Free tiers of Flaticon, Storyset, Icons8 and Lordicon all require a visible credit;
-  a paid tier removes it. `CC-BY-NC`, `ND` and GPL assets fail the checker on purpose.
+  a paid tier removes it. Free Lordicon files may not be recoloured or re-animated, and
+  free Icons8 icons are PNG only. `CC-BY-NC`, `ND` and GPL assets fail the checker on purpose.
 - Icon packs are drawn on their own grid; one 1.5 px icon among 2 px icons is visible
   at headline size. Draw the missing shape instead of borrowing from a second pack.
 - CSS-hover and Motion-driven "animated icon" libraries do not play in a frame

@@ -1,6 +1,6 @@
 # Story rules for silent-autoplay explainers
 
-Verified 2026-09-08 against the sources linked. Numbers marked *policy* are this
+Verified 2026-12-23 against the sources linked. Numbers marked *policy* are this
 skill's defaults, chosen from the sources; everything else is quoted guidance.
 
 ## Shape of the story
@@ -26,12 +26,12 @@ skill's defaults, chosen from the sources; everything else is quoted guidance.
 | --- | --- | --- |
 | LinkedIn feed autoplay is muted | "may play automatically without sound" | linkedin.com/help/linkedin/answer/a565326 |
 | Mobile viewers without sound | 92% | LinkedIn Marketing Blog, 2025-06-05 |
-| Attention window | "first six seconds" (organic blog); "first 10 seconds" (video ad tips) | linkedin.com/business/marketing/blog…13-top-tips…; business.linkedin.com…/video-ad-tips |
-| Short beats completion | 7–15 s videos "up to a 300% lift in completion" (ads) | business.linkedin.com…/video-ad-tips |
+| Attention window | "first six seconds" (organic blog); "first 10 seconds" (video ad tips) | linkedin.com/business/marketing/blog/content-marketing/13-top-tips-for-compelling-b2b-video-content-on-linkedin; business.linkedin.com/advertise/ads/sponsored-content/video-ads/tips |
+| Short videos complete more often | 7–15 s videos "up to a 300% lift in completion rates" (ads) | business.linkedin.com/advertise/ads/sponsored-content/video-ads/tips |
 | Organic minimum duration | 3 s desktop upload, 2 s mobile app | linkedin.com/help/linkedin/answer/a7174587 |
 | Organic maximum | 15 min (Pages: 10 min) | a7174587; a1311816 |
 | Ads duration / fps | 3 s–30 min; "Recommended frame rate: 30" | business.linkedin.com/advertise/ads/sponsored-content/video-ads/specs |
-| Loop behaviour (ads) | videos under 30 s loop until 30 s of playback | linkedin.com/help/lms/answer/a424737 |
+| Loop behaviour | ads: videos under 30 s loop until 30 s of playback; feed: "no on/off toggle for auto-looping on videos under 30 seconds", so the CTA is followed by the hook even with `loop: false` | linkedin.com/help/lms/answer/a424737; linkedin.com/help/linkedin/answer/a565326 |
 | PowerPoint playback | embedded MP4 plays on click or automatically, can loop | support.microsoft.com "Set the play options for a video" |
 
 Policy budgets used by the validator (seconds: minimum / warn above / maximum):
@@ -43,8 +43,8 @@ Text cards replace voice-over, so reading speed sets the clock.
 
 | Guidance | Value | Source |
 | --- | --- | --- |
-| BBC subtitle speed | 160–180 wpm, i.e. 0.33–0.375 s per word; minimum ≈0.3 s/word | bbc.co.uk/accessibility/forproducts/guides/subtitles (v1.2.3, 2024) |
-| Netflix timed text | ≤20 characters/s adults, ≤17 children; 42 chars/line; max 2 lines; 5/6 s min, 7 s max per event | partnerhelp.netflixstudios.com (General Requirements, 2024-06-28) |
+| BBC subtitle speed | 160–180 wpm, i.e. 0.33–0.375 s per word; minimum ≈0.3 s/word | bbc.co.uk/accessibility/forproducts/guides/subtitles (v1.2.5, March 2026) |
+| Netflix timed text | ≤20 characters/s adults, ≤17 children; 42 chars/line; max 2 lines; 5/6 s min, 7 s max per event | partnerhelp.netflixstudios.com: English (USA) Timed Text Style Guide for characters, General Requirements for lines and durations |
 | DCMP captioning key | minimum 40 frames (1 s 10 f), maximum 6 s | dcmp.org/learn/597 |
 
 Policy derived from these, enforced by `validate_storyboard.py`:

@@ -1,6 +1,7 @@
 # License matrix for icons, illustrations and fonts in rendered video
 
-Checked 2026-09-08 on each vendor's own page. "Video" means a rendered MP4/GIF
+Checked 2026-12-23 on each vendor's own page, except IconScout, Envato and Creative
+Market (2026-09-08). "Video" means a rendered MP4/GIF
 published commercially (LinkedIn post, client deck). The license lives on the
 individual file, not the site's homepage: record it per file in the manifest.
 
@@ -13,7 +14,7 @@ individual file, not the site's homepage: record it per file in the manifest.
 | Phosphor | MIT | 256-unit viewBox (24-grid design), 6 weights | pick one weight and stay on it |
 | Heroicons | MIT | 24 outline (1.5 px) / 24 solid / 20 mini | Tailwind team |
 | Iconoir | MIT | 24 px, 1.5 px | |
-| Remix Icon | Apache-2.0 | 24 px | |
+| Remix Icon | Remix Icon License v1.0 since January 2026 | 24 px | record as `Remix-Icon-1.0`; no use as a logo or brand mark; npm metadata still says Apache-2.0, the `License` file in the package does not |
 | Material Symbols | Apache-2.0 | 960-unit viewBox, variable | |
 | Simple Icons | CC0-1.0 | brand logos | trademarks still belong to the brands |
 | Eva Icons | MIT | 24 px | last update 2023 |
@@ -28,19 +29,20 @@ simpleicons.org, github.com/cyberalien/line-md, github.com/useAnimations/react-u
 
 | Source | Free tier | Video use | Record as |
 | --- | --- | --- | --- |
-| unDraw | all free | commercial OK, no attribution, no redistribution of the pack | `unDraw` |
-| Storyset (Freepik) | free with attribution | credit "Storyset" visibly; Premium removes it | `Attribution-Free-Tier` + credit line, or `Paid-License` |
-| Flaticon | free with attribution link | credit required; Premium removes | same |
-| Icons8 | free with a visible link back | credit required; paid removes; free SVG exports are limited | same |
-| Lordicon | ~9,000 free icons, attribution required | PRO ($8/mo annual) removes attribution; exports Lottie, GIF, MP4, SVG | same |
-| LottieFiles public animations | Lottie Simple License | commercial, no attribution; marketplace files carry their own paid terms, filter to Free | `Lottie-Simple-License` |
+| unDraw | all free | commercial OK, no attribution, no redistribution of the pack; no automated search, scraping or download, so a person fetches the file; no AI training | `unDraw` |
+| Storyset (Freepik) | free with attribution | credit "Storyset" visibly; a Flaticon Premium subscription removes it; see "Client work" below | `Attribution-Free-Tier` + credit line, or `Paid-License` |
+| Flaticon | free with attribution link | credit required; Premium removes; see "Client work" below | same |
+| Icons8 | free PNG up to 100×100 px with a visible link back | SVG needs a paid plan, which also removes the link; paid ad campaigns need Icons8's written consent | `Paid-License` |
+| Lordicon | 9,700 free icons, attribution required | the free license is CC BY-ND 4.0 with commercial use allowed: use the file unchanged (no recolouring, no re-animation); PRO ($8/mo billed annually) allows edits and removes the credit | `Attribution-Free-Tier` for an unchanged file, or `Paid-License` |
+| LottieFiles public animations | Lottie Simple License | commercial, no attribution; the file and any modified version stay under this same license, so do not hand an edited file over as exclusively the client's; marketplace files carry their own paid terms, filter to Free | `Lottie-Simple-License` |
 | IconScout | "Free Commercial License" filter | check per pack; Lottie/dotLottie/GIF/MP4 exports | per pack |
-| Rive Marketplace | CC BY 4.0 | attribution; production `.riv` export needs a paid Rive plan | `CC-BY-4.0` |
+| Rive Marketplace | CC BY | attribution; the free plan exports `.riv` with a splash screen, paid plans without | `CC-BY-4.0` |
 | Envato Elements / Creative Market | subscription or per-item | commercial tiers differ (Personal / Commercial / Extended); keep the receipt | `Paid-License` + `license_ref` |
 
 Sources: undraw.co/license, storyset.com/terms, flaticon.com/legal, icons8.com/license,
-lordicon.com/pricing, lottiefiles.com/page/license, iconscout.com/licenses,
-rive.app/marketplace, elements.envato.com/license-terms, creativemarket.com/licenses.
+lordicon.com/licenses, lordicon.com/pricing, lottiefiles.com/page/license, iconscout.com/licenses,
+rive.app/docs/community/marketplace-overview, rive.app/pricing, elements.envato.com/license-terms,
+creativemarket.com/licenses.
 
 ## Traps
 
@@ -51,6 +53,12 @@ rive.app/marketplace, elements.envato.com/license-terms, creativemarket.com/lice
 - **Aggregators**: community reports describe aggregator sites (SVGRepo, the Noun Project)
   listing a different license than the original author's. Treat an aggregator label as a
   pointer and follow the source link before recording a license.
+- **Client work**: Flaticon and Storyset exclude their content as the *main element* of an
+  audiovisual animation made for resale (Flaticon sells a Merchandising License for that).
+  Storyset also lets you pass content to a client only with a written authorisation, only
+  if you chose the items yourself, and only if the work is tailor-made and not produced "by
+  automatic means"; a doubt counts against you. For an agent-made client video, prefer the
+  open sets above, unDraw, or shapes you draw.
 - **"Free" landing pages**: Flaticon, Storyset, Icons8 and Lordicon free tiers all require
   a visible credit; a subscription that lapses can strip rights to re-download, so keep the files
   and the receipt.

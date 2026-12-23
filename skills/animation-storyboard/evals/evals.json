@@ -59,6 +59,27 @@
         "uses on-screen text cards of at most 8 words each, not subtitle-length sentences",
         "states the target length and why (LinkedIn recommended length), and flags anything from the post it dropped"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "the text in my storyboard.json goes by too fast to read, fix it and keep the video under 15 seconds",
+      "files": {
+        "storyboard.json": "{\n  \"version\": 1,\n  \"title\": \"Sync\",\n  \"fps\": 30,\n  \"targets\": [\n    \"linkedin-4x5\"\n  ],\n  \"loop\": false,\n  \"beats\": [\n    {\n      \"id\": \"hook\",\n      \"role\": \"hook\",\n      \"duration_s\": 2,\n      \"text\": \"Still copying your data between tools by hand?\",\n      \"visual\": \"two app windows\",\n      \"motion\": \"slide in\",\n      \"transition\": {\n        \"type\": \"fade\",\n        \"overlap_s\": 0.5\n      }\n    },\n    {\n      \"id\": \"cost\",\n      \"role\": \"body\",\n      \"duration_s\": 2,\n      \"text\": \"Your team loses hours on it every week\",\n      \"visual\": \"two app windows\",\n      \"motion\": \"slide in\",\n      \"transition\": {\n        \"type\": \"fade\",\n        \"overlap_s\": 0.5\n      }\n    },\n    {\n      \"id\": \"shift\",\n      \"role\": \"body\",\n      \"duration_s\": 2,\n      \"text\": \"Our connector now syncs everything in one click\",\n      \"visual\": \"two app windows\",\n      \"motion\": \"slide in\",\n      \"transition\": {\n        \"type\": \"fade\",\n        \"overlap_s\": 0.5\n      }\n    },\n    {\n      \"id\": \"cta\",\n      \"role\": \"cta\",\n      \"duration_s\": 2,\n      \"text\": \"Start your free trial today at example.com\",\n      \"visual\": \"two app windows\",\n      \"motion\": \"slide in\",\n      \"transition\": {\n        \"type\": \"none\",\n        \"overlap_s\": 0\n      }\n    }\n  ]\n}\n"
+      },
+      "expected_behavior": [
+        "cuts words or moves seconds between beats so that every card can be read after its entrance, exit and overlaps",
+        "keeps the four beats and stays within 15 seconds",
+        "runs the validator until it passes"
+      ],
+      "checks": [
+        {
+          "command": [
+            "python3",
+            "-c",
+            "import json,math;s=json.load(open('storyboard.json'));b=s['beats'];f=lambda x:math.floor(x*30+.5);o=[f((x.get('transition') or {}).get('overlap_s',0) or 0) for x in b];d=[f(x['duration_s']) for x in b];assert len(b)==4 and sum(d)-sum(o)<=450,'length';[(_ for _ in ()).throw(AssertionError(x['id'])) for i,x in enumerate(b) if not x['text'].strip() or d[i]-21-o[i]-(o[i-1] if i else 0)<math.ceil(max(1.33,.35*len(x['text'].split()),len(x['text'])/20)*30-1e-9)]"
+          ]
+        }
+      ]
     }
   ]
 }

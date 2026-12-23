@@ -21,6 +21,7 @@
     { "type": "should_not_trigger", "prompt": "fix the flicker in my Remotion render" },
     { "type": "should_not_trigger", "prompt": "make a responsive CSS grid layout for the dashboard" },
     { "type": "should_not_trigger", "prompt": "what are the LinkedIn video file size limits" },
+    { "type": "should_not_trigger", "prompt": "make the whole animated explainer from this brief, from the story to the final mp4" },
     {
       "type": "quality",
       "prompt": "Here is a validated storyboard.json (5 beats, targets linkedin-4x5 and pptx-16x9). Set up the project and build the static scenes.",
@@ -48,6 +49,34 @@
         "computes the contrast ratios with the bundled script and reports that #7A7A7A on #F2F2F2 (3.83:1) and #FF3B30 on #F2F2F2 (3.17:1) both fail 4.5:1 for body text and only pass the 3:1 large-text threshold",
         "proposes the nearest compliant values (darker text, or light-on-dark) and warns that thin saturated red text fringes after chroma subsampling",
         "keeps the accent for shapes and large headlines with weight 600 or more, not for body text"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "caption, body and headline text sizes in px for a 1440x1800 LinkedIn feed video, save them as sizes.json",
+      "expected_behavior": [
+        "scales the sizes to the 1440 px width instead of quoting sizes for a 1080 px video",
+        "keeps the smallest text at about 11 logical px on a phone (43 px here) and body text at about 17 (64 px here)"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "sizes.json",
+            "\"caption\"\\s*:\\s*\"?(4[3-9]|[5-9]\\d|\\d{3})\\b"
+          ]
+        },
+        {
+          "file_regex": [
+            "sizes.json",
+            "\"body\"\\s*:\\s*\"?(6[4-9]|[7-9]\\d|\\d{3})\\b"
+          ]
+        },
+        {
+          "file_regex": [
+            "sizes.json",
+            "\"headline\"\\s*:\\s*\"?(11[2-9]|1[2-9]\\d|[2-9]\\d\\d)\\b"
+          ]
+        }
       ]
     }
   ]

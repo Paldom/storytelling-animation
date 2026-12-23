@@ -1,6 +1,6 @@
 # Delivery specs behind the presets
 
-Every number in `assets/presets.json` traces to a line here. Checked 2026-09-08 on
+Every number in `assets/presets.json` traces to a line here. Checked 2026-12-23 on
 the vendor pages named; "policy" marks this skill's choice within the vendor's range.
 
 ## LinkedIn organic video (feed posts)
@@ -28,8 +28,9 @@ LinkedIn re-encodes uploads. CRF 18 is this skill's policy for the upload master
 in practice it keeps thin strokes and gradients through that second pass for flat
 vector content, while lower values add bytes without visible gain. The checker also
 enforces the platform floors a sparse vector clip can fall under: 75 KB minimum and
-192 Kbps minimum bitrate. Ads recommend 4:5 at 1080×1350 and 15–30 s; videos under
-30 s loop in the ad player until 30 s of playback (a424737).
+192 Kbps minimum bitrate. Ads have their own limits: 500 MB at most, and 15–30 s to
+qualify for every placement (a424737). Videos under 30 s loop: in the ad player until 30 s
+of playback (a424737), and in the feed with no way to turn it off (a565326).
 
 ## PowerPoint
 
@@ -40,7 +41,7 @@ animated GIF to a slide" (3a04f755), "Compress your media files".
 | Item | Vendor statement | Preset |
 | --- | --- | --- |
 | Recommended format | ".mp4 files encoded with H.264 video and AAC audio" on Windows and Mac | H.264 High MP4, silent (add AAC only if the video has sound) |
-| Other formats | WebM needs Web Media Extensions on Windows; WMV/AVI/MPEG-2 deprecated since version 2505 (converted on insert); HEVC, VP9 and ProRes are not listed | avoid |
+| Other formats | WebM with Vorbis audio needs Web Media Extensions on Windows; WMV/AVI/MPEG-2 deprecated since version 2505 (converted on insert); HEVC, VP9 and ProRes are not listed | avoid |
 | Web app | inserts files up to 256 MB; cannot play animated GIFs | cap 256 MB; no GIF for web decks |
 | Compress Media | Windows only; 1080p/720p/480p; "embedded subtitles … are lost" | tell the user to leave it off |
 | Play options | Start: In Click Sequence (default), Automatically, When Clicked On; Loop until Stopped; Rewind after Playing; Hide While Not Playing; Play Full Screen | set Automatically + Loop for loops |
@@ -61,7 +62,7 @@ Sources: ffmpeg.org/ffmpeg-filters.html#palettegen and #paletteuse.
   that differs from previous frame", which spends the 256 colours on what moves;
   `paletteuse=dither=bayer:bayer_scale=5` (bayer_scale 0–5, higher = less visible
   pattern) with `diff_mode=rectangle` re-encodes only the changing rectangle.
-- 15 fps (Remotion's own guidance: GIFs commonly run 10–15 fps), ≤ 800 px wide,
+- 15 fps (every second frame of a 30 fps composition), ≤ 800 px wide,
   `-loop 0` = infinite (the checker verifies the NETSCAPE loop extension), policy cap 8 MB.
 - 256 colours per frame: flat vector colour survives, gradients band. Keep GIF
   variants flat.
